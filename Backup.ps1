@@ -6,20 +6,18 @@ $BackupRoot = "$ServerDir\backups"
 $HourlyDir = "$BackupRoot\hourly"
 $StagingRoot = "$BackupRoot\staging"
 
-# OneDrive daily backups
-# NOTE:
-# If this script runs from Task Scheduler as SYSTEM, $env:USERPROFILE will NOT be your user profile.
-# In that case, use an explicit path instead, like:
-# $DailyDir = "C:\Users\ltolkkinen\OneDrive\MinecraftDailyBackups"
-$DailyDir = "$env:USERPROFILE\OneDrive\MinecraftDailyBackups"
+# Daily backups are written explicitly to Liam's OneDrive folder.
+# The account running this script must have modify permission on this directory.
+$DailyDir = "C:\Users\liamt\OneDrive\MinecraftDailyBackups"
 
 $LogDir = "$ServerDir\logs"
 
 $KeepHourly = 20
 $KeepDaily = 5
 
-# Backups created at/after this hour become that day's daily backup.
-# Before this hour, the script may create a catch-up backup for yesterday if it is missing.
+# Backups created at or after this hour become that day's daily backup.
+# Before this hour, the script may create a catch-up backup for yesterday
+# when yesterday's daily backup is missing.
 $DailyBackupHour = 21
 
 $Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
@@ -77,43 +75,42 @@ function Update-DailyBackup($HourlyZipPath) {
     if ($Now.Hour -ge $DailyBackupHour) {
         $TargetDate = $Now.Date
         $Reason = "current backup is at or after daily backup hour"
-        $ShouldWriteDaily = $true
     }
     else {
         $TargetDate = $Now.Date.AddDays(-1)
         $Reason = "catch-up check for yesterday because current hour $($Now.Hour) is before $DailyBackupHour"
 
-        $ExistingYesterdayDailyZip = Join-Path $DailyDir ("Minecraft_daily_{0}.zip" -f $TargetDate.ToString("yyyy-MM-dd"))
+        $ExistingYesterdayDailyZip = Join-Path `
+            $DailyDir `
+            ("Minecraft_daily_{0}.zip" -f $TargetDate.ToString("yyyy-MM-dd"))
 
         if (Test-Path $ExistingYesterdayDailyZip) {
             Log "Skipping daily OneDrive backup. Yesterday's daily already exists: $ExistingYesterdayDailyZip"
             return
         }
-
-        $ShouldWriteDaily = $true
     }
 
-    if ($ShouldWriteDaily) {
-        $DayStamp = $TargetDate.ToString("yyyy-MM-dd")
-        $DailyZip = Join-Path $DailyDir "Minecraft_daily_$DayStamp.zip"
+    $DayStamp = $TargetDate.ToString("yyyy-MM-dd")
+    $DailyZip = Join-Path $DailyDir "Minecraft_daily_$DayStamp.zip"
 
-        Log "Updating OneDrive daily backup: $DailyZip"
-        Log "Daily backup reason: $Reason"
+    Log "Updating OneDrive daily backup: $DailyZip"
+    Log "Daily backup reason: $Reason"
 
-        Copy-Item `
-            -Path $HourlyZipPath `
-            -Destination $DailyZip `
-            -Force
+    Copy-Item `
+        -Path $HourlyZipPath `
+        -Destination $DailyZip `
+        -Force
 
-        $DailySizeMB = [math]::Round((Get-Item $DailyZip).Length / 1MB, 2)
-        Log "OneDrive daily backup updated. Size: $DailySizeMB MB"
-    }
+    $DailySizeMB = [math]::Round((Get-Item $DailyZip).Length / 1MB, 2)
+    Log "OneDrive daily backup updated. Size: $DailySizeMB MB"
 }
 
 $SaveWasDisabled = $false
 
 try {
     Log "Starting backup."
+    Log "Running as: $([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)"
+    Log "Daily backup directory: $DailyDir"
 
     if (Test-Path $StagingDir) {
         Remove-Item $StagingDir -Recurse -Force
@@ -142,6 +139,7 @@ try {
 
     foreach ($File in $ConfigFiles) {
         $Source = "$ServerDir\$File"
+
         if (Test-Path $Source) {
             Copy-Item $Source "$StagingDir\$File" -Force
         }
