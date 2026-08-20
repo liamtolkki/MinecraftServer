@@ -63,6 +63,12 @@ word in ordinary chat, resolves trusted player policy, queues one atomic API
 request at a time, and returns either a public reply or silence. This initial
 version cannot execute Minecraft actions.
 
+Curated server events also enter the same atomic queue. The initial set covers
+PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
+morally significant kills such as villagers or iron golems. Each category can
+be disabled in the plugin configuration. GOD may remain silent on any passive
+event to avoid narrating routine gameplay.
+
 Build it against the Paper libraries already installed on this server:
 
 ```powershell

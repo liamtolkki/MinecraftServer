@@ -1,8 +1,7 @@
 name: God
-version: '0.1.0'
+version: '0.2.0'
 main: dev.liamtolkkinen.god.GodPlugin
 description: Stateless GOD conversation bridge for the Minecraft server
 author: LiamTolkkinen
 api-version: '26.1.2'
 load: POSTWORLD
-
