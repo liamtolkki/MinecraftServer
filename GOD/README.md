@@ -16,7 +16,10 @@ Never put an API key in this directory or commit one to Git.
 ## Usage
 
 ```powershell
-.\Invoke-God.ps1 -Player "LiamTolkkinen" -Message "God, are you listening?"
+.\Invoke-God.ps1 `
+    -Player "LiamTolkkinen" `
+    -PlayerUuid "95a9b364-216c-4504-9cc5-ecdb76f9d65b" `
+    -Message "God, are you listening?"
 ```
 
 Optional context must be a JSON object:
@@ -24,13 +27,18 @@ Optional context must be a JSON object:
 ```powershell
 .\Invoke-God.ps1 `
     -Player "LiamTolkkinen" `
+    -PlayerUuid "95a9b364-216c-4504-9cc5-ecdb76f9d65b" `
     -Message "God, are you listening?" `
     -ContextJson '{"dimension":"minecraft:overworld","onlinePlayers":1}'
 ```
 
-The script writes the validated decision as JSON to standard output. Each
-invocation appends one audit record to `logs\interactions.jsonl`. Logs are
-excluded from Git.
+The script writes the validated decision as JSON to standard output. Every
+invocation appends a timestamped audit record to `logs\interactions.jsonl`,
+including silent and failed interactions. Logs are excluded from Git.
+
+Administrator status is resolved from the server's live `ops.json` by UUID.
+Optional player-specific doctrines and relationship ledgers live beneath
+`players\<uuid>\`.
 
 ## Atomicity
 
@@ -47,4 +55,3 @@ only from `OPENAI_API_KEY`.
 
 `doctrine.md` is deliberately incomplete until the GOD roleplay behavior is
 defined.
-

@@ -3,6 +3,9 @@
   "endpoint": "https://api.openai.com/v1/responses",
   "timeoutSeconds": 30,
   "reasoningEffort": "none",
-  "verbosity": "low"
+  "verbosity": "low",
+  "relationshipDefault": 50,
+  "relationshipHalfLifeDays": 30,
+  "serverRoot": "../.."
 }
 
