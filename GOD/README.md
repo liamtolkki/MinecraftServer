@@ -63,6 +63,11 @@ word in ordinary chat, resolves trusted player policy, queues one atomic API
 request at a time, and returns a public reply, silence, and up to five validated
 temporary actions.
 
+Each request includes the same player's ten most recent audited interactions
+and up to 25 nearby living entities within 32 blocks. This provides bounded
+continuity and lets GOD target an observed non-player entity without retaining
+an API-side conversation.
+
 Curated server events also enter the same atomic queue. The initial set covers
 PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
 morally significant kills such as villagers or iron golems. Each category can

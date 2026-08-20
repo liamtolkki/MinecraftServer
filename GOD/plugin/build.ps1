@@ -22,23 +22,11 @@ foreach ($tool in $requiredTools) {
     }
 }
 
-$libraryPatterns = @(
-    'libraries\io\papermc\paper\paper-api\*\paper-api-*.jar',
-    'libraries\com\google\code\gson\gson\*\gson-*.jar',
-    'libraries\net\kyori\adventure-api\*\adventure-api-*.jar',
-    'libraries\net\kyori\adventure-key\*\adventure-key-*.jar',
-    'libraries\net\kyori\adventure-text-serializer-plain\*\adventure-text-serializer-plain-*.jar',
-    'libraries\net\kyori\examination-api\*\examination-api-*.jar',
-    'libraries\net\kyori\examination-string\*\examination-string-*.jar',
-    'libraries\net\md-5\bungeecord-chat\*\bungeecord-chat-*.jar'
-)
-
-$classpathEntries = foreach ($pattern in $libraryPatterns) {
-    $matches = @(Get-ChildItem -Path (Join-Path $serverRoot $pattern) -File -ErrorAction SilentlyContinue)
-    if ($matches.Count -eq 0) {
-        throw "No build dependency matched: $pattern"
-    }
-    $matches | Sort-Object FullName | Select-Object -Last 1 -ExpandProperty FullName
+$classpathEntries = @(Get-ChildItem -LiteralPath (Join-Path $serverRoot 'libraries') -Recurse -Filter '*.jar' -File |
+    Sort-Object FullName |
+    Select-Object -ExpandProperty FullName)
+if ($classpathEntries.Count -eq 0) {
+    throw 'No cached Paper runtime libraries were found.'
 }
 $classpath = $classpathEntries -join [IO.Path]::PathSeparator
 $sources = @(Get-ChildItem -LiteralPath $sourceDirectory -Recurse -Filter '*.java' -File | Select-Object -ExpandProperty FullName)
