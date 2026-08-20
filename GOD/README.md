@@ -1,9 +1,9 @@
 # GOD
 
-GOD is a stateless, atomic OpenAI Responses API processor for the Minecraft
-server. The current phase accepts one player message, makes one API request,
-validates one structured decision, logs the interaction, and exits. It does
-not execute Minecraft commands yet.
+GOD is a stateless, atomic OpenAI Responses API processor and Paper integration
+for the Minecraft server. It accepts player messages and curated server events,
+makes one API request, validates one structured decision, logs the interaction,
+and can execute a constrained set of temporary in-game actions.
 
 ## Requirements
 
@@ -60,8 +60,8 @@ defined.
 
 The conversation bridge lives in `plugin\`. It detects `God` as a standalone
 word in ordinary chat, resolves trusted player policy, queues one atomic API
-request at a time, and returns either a public reply or silence. This initial
-version cannot execute Minecraft actions.
+request at a time, and returns a public reply, silence, and up to five validated
+temporary actions.
 
 Curated server events also enter the same atomic queue. The initial set covers
 PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
