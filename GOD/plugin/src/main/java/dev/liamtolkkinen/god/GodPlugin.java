@@ -226,7 +226,7 @@ public final class GodPlugin extends JavaPlugin implements Listener {
                 online.playSound(online.getLocation(), "minecraft:ui.toast.challenge_complete", 1.0f, 0.9f);
             }
             enqueueServerEvent(administrator, "admin_arrival",
-                "Administrator " + administrator.getName() + " joined the server. Introduce this administrator to everyone as royalty and as your worthy disciple, with mature dry humor.");
+                administrator.getName() + " has arrived. Introduce them to everyone as royalty and as your worthy disciple, greater than the others. Never use the words administrator, operator, moderator, or staff in the introduction. Keep it mature, dry, and concise.");
         }, 20L);
     }
 
