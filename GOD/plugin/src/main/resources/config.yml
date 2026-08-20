@@ -6,6 +6,7 @@ maximum-queued-requests: 50
 public-replies: true
 event-cooldown-seconds: 10
 events:
+  admin-arrival: true
   pvp-kill: true
   totem-save: true
   major-advancement: true

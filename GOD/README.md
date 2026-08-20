@@ -68,6 +68,11 @@ and up to 25 nearby living entities within 32 blocks. This provides bounded
 continuity and lets GOD target an observed non-player entity without retaining
 an API-side conversation.
 
+Curated material rewards are priced in `rewards.json`. Regular players spend
+relationship favor when a reward succeeds, while administrators bypass the
+economic cost. Trusted code calculates and validates prices; the model cannot
+invent item values.
+
 Curated server events also enter the same atomic queue. The initial set covers
 PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
 morally significant kills such as villagers or iron golems. Each category can

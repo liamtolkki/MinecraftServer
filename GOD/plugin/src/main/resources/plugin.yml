@@ -1,5 +1,5 @@
 name: God
-version: '0.4.1'
+version: '0.5.0'
 main: dev.liamtolkkinen.god.GodPlugin
 description: Stateless GOD conversation bridge for the Minecraft server
 author: LiamTolkkinen
