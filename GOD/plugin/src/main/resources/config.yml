@@ -1,0 +1,7 @@
+god-directory: "C:/MinecraftServer/scripts/GOD"
+trigger-word: "God"
+request-timeout-seconds: 30
+cooldown-seconds: 3
+maximum-queued-requests: 50
+public-replies: true
+

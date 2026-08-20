@@ -55,3 +55,20 @@ only from `OPENAI_API_KEY`.
 
 `doctrine.md` is deliberately incomplete until the GOD roleplay behavior is
 defined.
+
+## Paper plugin
+
+The conversation bridge lives in `plugin\`. It detects `God` as a standalone
+word in ordinary chat, resolves trusted player policy, queues one atomic API
+request at a time, and returns either a public reply or silence. This initial
+version cannot execute Minecraft actions.
+
+Build it against the Paper libraries already installed on this server:
+
+```powershell
+.\plugin\build.ps1
+```
+
+The resulting `plugin\build\God.jar` is a generated artifact and is excluded
+from Git. Deploy it to `C:\MinecraftServer\plugins\God.jar` and fully restart
+the server. The Minecraft process must have `OPENAI_API_KEY` in its environment.
