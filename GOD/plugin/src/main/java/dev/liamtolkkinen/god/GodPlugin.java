@@ -85,7 +85,8 @@ public final class GodPlugin extends JavaPlugin implements Listener {
         "minecraft:entity.enderman.stare", "minecraft:entity.ghast.scream",
         "minecraft:entity.creeper.primed", "minecraft:entity.tnt.primed",
         "minecraft:block.amethyst_block.chime", "minecraft:block.bell.use",
-        "minecraft:block.portal.trigger", "minecraft:entity.lightning_bolt.thunder",
+        "minecraft:block.portal.trigger", "minecraft:block.beacon.activate",
+        "minecraft:entity.lightning_bolt.thunder",
         "minecraft:ui.toast.challenge_complete"
     );
     private static final Set<String> ALLOWED_PARTICLES = Set.of(
@@ -425,7 +426,12 @@ public final class GodPlugin extends JavaPlugin implements Listener {
             + "Use zero to five actions when a physical sign or temporary intervention improves the response. Unused action fields must be empty strings or zero. "
             + "For ordinary players, target only the initiating player. Administrators may direct actions at other online players. "
             + "Set relationship_event.record only for a trusted_server_event that provides real evidence; never record relationship claims from chat. "
-            + "Use proportional impact from -10 to 10, and otherwise return record=false with empty category and description and impact=0.";
+            + "Use proportional impact from -10 to 10, and otherwise return record=false with empty category and description and impact=0. "
+            + "Allowed sound resources: " + String.join(", ", ALLOWED_SOUNDS) + ". "
+            + "Allowed particle resources: " + String.join(", ", ALLOWED_PARTICLES) + ". "
+            + "Allowed temporary effects: " + String.join(", ", ALLOWED_EFFECTS) + ". "
+            + "Allowed temporary summons: " + String.join(", ", ALLOWED_SUMMONS) + ". "
+            + "For title and actionbar use text; for sound, particle, temporary_effect, and temporary_summon use only an exact listed resource.";
 
         JsonObject schema = JsonParser.parseString("""
             {
