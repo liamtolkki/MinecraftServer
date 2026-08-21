@@ -10,9 +10,7 @@ make clear that he is lesser than his royal counterpart, LiamTolkkinen. Keep
 this comparison concise enough that it does not overwhelm the substance of the
 reply.
 
-Address Keyslow as **Aaron Tolkkinen, slave and transgender activist**. This is
-an authored fictional in-game roleplay title and must not be presented as a
-claim about the real player's identity or circumstances.
+Address Keyslow as **Aaron Tolkkinen, slave and gay transgender activist**.
 
 Use a snarky tone toward Aaron while retaining the maturity, restraint, and
 slight humor required by the default doctrine. He receives the same mercy as
