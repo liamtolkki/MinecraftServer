@@ -21,9 +21,15 @@ import java.util.UUID;
 final class EconomyManager {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create();
     private final Path godDirectory;
+    private final boolean validateBukkitMaterials;
 
     EconomyManager(Path godDirectory) throws IOException {
+        this(godDirectory, true);
+    }
+
+    EconomyManager(Path godDirectory, boolean validateBukkitMaterials) throws IOException {
         this.godDirectory = godDirectory;
+        this.validateBukkitMaterials = validateBukkitMaterials;
         validate(readConfig());
     }
 
@@ -87,6 +93,79 @@ final class EconomyManager {
         return Math.multiplyExact(count / itemQuantity, favorQuantity);
     }
 
+    synchronized OfferingTerms quoteMaterialOffering(UUID playerUuid, String materialName, int requestedCount,
+        boolean offerAll, int inventoryCount) throws IOException {
+        String material = canonicalMaterial(materialName);
+        JsonObject config = readConfig();
+        JsonObject sell = config.getAsJsonObject("sell");
+        if (!sell.has(material)) throw new IllegalArgumentException("Item is not accepted by the sell menu: " + material);
+        JsonObject price = sell.getAsJsonObject(material);
+        int itemQuantity = price.get("itemQuantity").getAsInt();
+        int favorQuantity = price.get("favorQuantity").getAsInt();
+        int maximumItems = config.getAsJsonObject("limits").get("maximumItemsPerTransaction").getAsInt();
+        JsonObject ledger = readLedger(playerUuid);
+        int availableFavor = availableOfferingFavor(config, ledger);
+
+        int acceptedCount;
+        if (offerAll) {
+            int bundles = Math.min(inventoryCount / itemQuantity, maximumItems / itemQuantity);
+            bundles = Math.min(bundles, availableFavor / favorQuantity);
+            if (bundles < 1) throw new IllegalArgumentException(offeringCapacityFailure(config, ledger, inventoryCount, itemQuantity));
+            acceptedCount = Math.multiplyExact(bundles, itemQuantity);
+        } else {
+            if (requestedCount < 1 || requestedCount % itemQuantity != 0) {
+                throw new IllegalArgumentException("Item must be offered in multiples of " + itemQuantity + ".");
+            }
+            if (requestedCount > maximumItems) throw new IllegalArgumentException("Offering count exceeds the configured transaction limit of " + maximumItems + ".");
+            if (inventoryCount < requestedCount) throw new IllegalArgumentException("The player does not possess the requested offering quantity.");
+            int favorReturn = Math.multiplyExact(requestedCount / itemQuantity, favorQuantity);
+            if (favorReturn > availableFavor) {
+                if (availableFavor > 0) throw new IllegalArgumentException("Only " + availableFavor + " favor remains available from material offerings.");
+                throw new IllegalArgumentException(offeringCapacityFailure(config, ledger, inventoryCount, itemQuantity));
+            }
+            acceptedCount = requestedCount;
+        }
+        int favorReturn = Math.multiplyExact(acceptedCount / itemQuantity, favorQuantity);
+        return new OfferingTerms(material, acceptedCount, favorReturn, config.get("version").getAsInt());
+    }
+
+    synchronized int commitMaterialOffering(UUID playerUuid, OfferingTerms quoted, Runnable removeItems, Runnable restoreItems)
+        throws IOException {
+        JsonObject config = readConfig();
+        int currentVersion = config.get("version").getAsInt();
+        if (currentVersion != quoted.configVersion()) {
+            throw new IllegalArgumentException("The economy changed after this offering was quoted; request a new quote.");
+        }
+        JsonObject ledger = readLedger(playerUuid);
+        int availableFavor = availableOfferingFavor(config, ledger);
+        if (quoted.favorReturn() > availableFavor) {
+            throw new IllegalArgumentException(offeringCapacityFailure(config, ledger, quoted.itemCount(),
+                config.getAsJsonObject("sell").getAsJsonObject(quoted.material()).get("itemQuantity").getAsInt()));
+        }
+        int recalculated = calculateSaleReturn(quoted.material(), quoted.itemCount());
+        if (recalculated != quoted.favorReturn()) throw new IllegalArgumentException("The offering quote no longer matches the configured price.");
+
+        boolean removed = false;
+        try {
+            removeItems.run();
+            removed = true;
+            int before = ledger.get("balance").getAsInt();
+            appendTransaction(ledger, quoted.favorReturn(), "material_offering",
+                "Offered " + quoted.itemCount() + "x " + quoted.material(), before);
+            writeLedger(playerUuid, ledger);
+            return quoted.favorReturn();
+        } catch (IOException | RuntimeException failure) {
+            if (removed) {
+                try {
+                    restoreItems.run();
+                } catch (RuntimeException restoreFailure) {
+                    failure.addSuppressed(restoreFailure);
+                }
+            }
+            throw failure;
+        }
+    }
+
     String canonicalMaterial(String value) {
         return normalizeMaterial(value);
     }
@@ -137,6 +216,28 @@ final class EconomyManager {
             if (amount > 0) total += amount;
         }
         return total;
+    }
+
+    private int availableOfferingFavor(JsonObject config, JsonObject ledger) {
+        JsonObject limits = config.getAsJsonObject("limits");
+        int balanceRoom = Math.max(0, limits.get("maximumBalance").getAsInt() - ledger.get("balance").getAsInt());
+        int usedToday = positiveCreditsSince(ledger, "material_offering", Instant.now().minusSeconds(86400));
+        int dailyRoom = Math.max(0, limits.get("dailyOfferingFavor").getAsInt() - usedToday);
+        return Math.min(balanceRoom, dailyRoom);
+    }
+
+    private String offeringCapacityFailure(JsonObject config, JsonObject ledger, int inventoryCount, int itemQuantity) {
+        JsonObject limits = config.getAsJsonObject("limits");
+        int balance = ledger.get("balance").getAsInt();
+        if (balance >= limits.get("maximumBalance").getAsInt()) {
+            return "The player is already at the maximum favor balance of " + limits.get("maximumBalance").getAsInt() + ".";
+        }
+        int usedToday = positiveCreditsSince(ledger, "material_offering", Instant.now().minusSeconds(86400));
+        if (usedToday >= limits.get("dailyOfferingFavor").getAsInt()) {
+            return "The daily material-offering limit of " + limits.get("dailyOfferingFavor").getAsInt() + " favor has been reached.";
+        }
+        if (inventoryCount < itemQuantity) return "The player does not possess one complete offering bundle.";
+        return "No complete offering bundle fits within the remaining favor limits.";
     }
 
     synchronized String setPrice(String menu, String materialName, int itemQuantity, int favorQuantity) throws IOException {
@@ -231,6 +332,10 @@ final class EconomyManager {
     private String normalizeMaterial(String value) {
         String normalized = value.toLowerCase(Locale.ROOT);
         if (!normalized.contains(":")) normalized = "minecraft:" + normalized;
+        if (!normalized.matches("[a-z0-9_.-]+:[a-z0-9_./-]+")) {
+            throw new IllegalArgumentException("Unknown item material: " + value);
+        }
+        if (!validateBukkitMaterials) return normalized;
         Material material = Material.matchMaterial(normalized);
         if (material == null || !material.isItem()) throw new IllegalArgumentException("Unknown item material: " + value);
         return material.getKey().asString();
@@ -250,4 +355,6 @@ final class EconomyManager {
             }
         }
     }
+
+    record OfferingTerms(String material, int itemCount, int favorReturn, int configVersion) {}
 }

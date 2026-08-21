@@ -7,7 +7,7 @@ locations, and participate in tracked duels. Server operators retain control
 over the economy, permissions, available actions, and whether GOD can affect
 the world.
 
-The current plugin version is 0.6.1.
+The current plugin version is 0.6.2.
 
 ## Plugin guide
 
@@ -102,6 +102,12 @@ natural chat requests such as `God, what can I sell?` or
 `God, I offer 16 gold ingots.` The plugin validates the model's requested
 transaction against the live economy configuration before changing inventory
 or favor.
+
+Players may also offer all of a material, such as
+`God, I offer all of my iron.` The plugin calculates the largest complete
+offering it can accept from the player's inventory without exceeding the
+transaction limit, daily offering allowance, or maximum favor balance. Items
+outside that accepted amount remain in the player's inventory.
 
 ### Saved locations
 

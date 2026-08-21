@@ -74,6 +74,13 @@ from relationship; administrators bypass economic cost. GOD loads shop details
 through read-only tools only when relevant. Trusted code calculates and
 validates every transaction.
 
+Material offerings use expiring server-owned quotes. When a player offers all
+of a material, the plugin calculates the largest complete offering permitted by
+live inventory, configured bundle size, transaction size, remaining daily
+offering allowance, and remaining favor balance capacity. Inventory removal
+and favor credit execute through one synchronized economy operation, with item
+restoration on failure.
+
 Curated server events also enter the same atomic queue. The initial set covers
 PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
 morally significant kills such as villagers or iron golems. Each category can

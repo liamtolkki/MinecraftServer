@@ -43,3 +43,24 @@ foreach ($requiredLimit in @('maximumBalance', 'dailyEarnedFavor', 'weeklyEarned
 }
 
 Write-Output 'GOD configuration tests passed.'
+
+$serverRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
+$jdkBin = 'C:\Program Files\Java\jdk-26.0.1\bin'
+$javac = Join-Path $jdkBin 'javac.exe'
+$java = Join-Path $jdkBin 'java.exe'
+$testClasses = Join-Path $PSScriptRoot 'build\test-classes'
+$classpathEntries = @(Get-ChildItem -LiteralPath (Join-Path $serverRoot 'libraries') -Recurse -Filter '*.jar' -File |
+    Sort-Object FullName |
+    Select-Object -ExpandProperty FullName)
+$classpath = $classpathEntries -join [IO.Path]::PathSeparator
+$testSources = @(
+    (Join-Path $PSScriptRoot 'src\main\java\dev\liamtolkkinen\god\EconomyManager.java'),
+    (Join-Path $PSScriptRoot 'src\test\java\dev\liamtolkkinen\god\EconomyManagerTest.java')
+)
+
+New-Item -ItemType Directory -Path $testClasses -Force | Out-Null
+& $javac --release 25 -encoding UTF-8 -classpath $classpath -d $testClasses @testSources
+if ($LASTEXITCODE -ne 0) { throw 'Economy transaction test compilation failed.' }
+
+& $java -classpath ($testClasses + [IO.Path]::PathSeparator + $classpath) dev.liamtolkkinen.god.EconomyManagerTest
+if ($LASTEXITCODE -ne 0) { throw 'Economy transaction tests failed.' }
