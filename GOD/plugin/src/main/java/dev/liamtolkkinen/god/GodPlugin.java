@@ -477,6 +477,97 @@ public final class GodPlugin extends JavaPlugin implements Listener {
         return true;
     }
 
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        try {
+            if (command.getName().equalsIgnoreCase("god")) return completeGodCommand(sender, args);
+            if (command.getName().equalsIgnoreCase("duel")) return completeDuelCommand(sender, args);
+            if (command.getName().equalsIgnoreCase("godlocation")) return completeLocationCommand(sender, args);
+        } catch (Exception exception) {
+            getLogger().fine("Could not build command suggestions: " + exception.getMessage());
+        }
+        return List.of();
+    }
+
+    private List<String> completeGodCommand(CommandSender sender, String[] args) throws IOException {
+        if (sender instanceof Player player && !isAdministrator(player.getUniqueId())) return List.of();
+        if (args.length == 1) return matching(args[0], "on", "off", "listen", "status", "reload", "economy", "alias", "favor");
+        if (args[0].equalsIgnoreCase("economy")) {
+            if (args.length == 2) return matching(args[1], "buy", "sell", "service", "earning", "limit", "status", "reload");
+            String section = args[1].toLowerCase(Locale.ROOT);
+            if ((section.equals("buy") || section.equals("sell")) && args.length == 3) return matching(args[2], "set", "remove", "list");
+            if ((section.equals("service") || section.equals("earning") || section.equals("limit")) && args.length == 3) return matching(args[2], "set", "list");
+            if ((section.equals("buy") || section.equals("sell")) && args.length == 4) {
+                if (args[2].equalsIgnoreCase("remove")) return matching(args[3], economy.publicCatalog(section).getAsJsonObject("items").keySet());
+                if (args[2].equalsIgnoreCase("set")) {
+                    return matching(args[3], java.util.Arrays.stream(Material.values()).filter(Material::isItem)
+                        .map(material -> material.getKey().getKey()).toList());
+                }
+            }
+            if ((section.equals("service") || section.equals("earning") || section.equals("limit"))
+                && args.length == 4 && args[2].equalsIgnoreCase("set")) {
+                String configSection = section.equals("service") ? "services" : section.equals("limit") ? "limits" : "earnings";
+                return matching(args[3], economy.readConfig().getAsJsonObject(configSection).keySet());
+            }
+        }
+        if (args[0].equalsIgnoreCase("alias")) {
+            if (args.length == 2) return matching(args[1], "set", "remove", "list");
+            if (args.length == 3 && args[1].equalsIgnoreCase("set")) return matchingPlayers(args[2], null);
+            if (args.length == 3 && args[1].equalsIgnoreCase("remove")) return matching(args[2], loadAliases().keySet());
+        }
+        if (args[0].equalsIgnoreCase("favor")) {
+            if (args.length == 2) return matching(args[1], "get", "add", "take");
+            if (args.length == 3) return matchingPlayers(args[2], null);
+        }
+        return List.of();
+    }
+
+    private List<String> completeDuelCommand(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) return List.of();
+        if (args.length == 1) {
+            List<String> choices = new ArrayList<>(List.of("accept", "decline", "cancel", "status"));
+            choices.addAll(playerReferences(player.getUniqueId()));
+            return matching(args[0], choices);
+        }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("accept") || args[0].equalsIgnoreCase("decline"))) {
+            return matchingPlayers(args[1], player.getUniqueId());
+        }
+        return List.of();
+    }
+
+    private List<String> completeLocationCommand(CommandSender sender, String[] args) throws IOException {
+        if (!(sender instanceof Player player)) return List.of();
+        if (args.length == 1) return matching(args[0], "save", "list", "delete", "go");
+        if (args.length == 2 && (args[0].equalsIgnoreCase("delete") || args[0].equalsIgnoreCase("go"))) {
+            return matching(args[1], locations.list(player.getUniqueId()).keySet());
+        }
+        return List.of();
+    }
+
+    private List<String> matchingPlayers(String prefix, UUID excludedPlayer) {
+        return matching(prefix, playerReferences(excludedPlayer));
+    }
+
+    private List<String> playerReferences(UUID excludedPlayer) {
+        List<String> references = new ArrayList<>();
+        Bukkit.getOnlinePlayers().stream()
+            .filter(player -> excludedPlayer == null || !player.getUniqueId().equals(excludedPlayer))
+            .map(Player::getName).sorted(String.CASE_INSENSITIVE_ORDER).forEach(references::add);
+        references.addAll(loadAliases().keySet());
+        return references.stream().distinct().toList();
+    }
+
+    private List<String> matching(String prefix, String... choices) {
+        return matching(prefix, List.of(choices));
+    }
+
+    private List<String> matching(String prefix, Iterable<String> choices) {
+        String normalized = prefix.toLowerCase(Locale.ROOT);
+        List<String> matches = new ArrayList<>();
+        for (String choice : choices) if (choice.toLowerCase(Locale.ROOT).startsWith(normalized)) matches.add(choice);
+        return matches.stream().distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
     private boolean handleDuelCommand(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(Component.text("This command requires a player.", NamedTextColor.RED));
