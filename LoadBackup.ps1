@@ -10,7 +10,42 @@ param(
     [ValidateRange(10, 600)]
     [int]$ServiceStartTimeoutSeconds = 120
 )
+$CurrentIdentity =
+    [Security.Principal.WindowsIdentity]::GetCurrent()
 
+$CurrentPrincipal =
+    [Security.Principal.WindowsPrincipal]::new($CurrentIdentity)
+
+$IsAdministrator =
+    $CurrentPrincipal.IsInRole(
+        [Security.Principal.WindowsBuiltInRole]::Administrator
+    )
+
+if (!$IsAdministrator) {
+    Write-Host "Administrator access is required to restore a backup."
+    Write-Host "Opening an elevated PowerShell window."
+
+    $ArgumentList = @(
+        "-NoProfile"
+        "-ExecutionPolicy"
+        "Bypass"
+        "-File"
+        "`"$PSCommandPath`""
+        "-ShutdownWaitSeconds"
+        $ShutdownWaitSeconds
+        "-ServiceStopTimeoutSeconds"
+        $ServiceStopTimeoutSeconds
+        "-ServiceStartTimeoutSeconds"
+        $ServiceStartTimeoutSeconds
+    )
+
+    Start-Process `
+        -FilePath "powershell.exe" `
+        -ArgumentList $ArgumentList `
+        -Verb RunAs
+
+    exit
+}
 . "$PSScriptRoot\config.ps1"
 
 # Change this if the NSSM Windows service has a different service name.
