@@ -7,6 +7,7 @@ public-replies: true
 event-cooldown-seconds: 10
 events:
   admin-arrival: true
+  admin-departure: true
   pvp-kill: true
   totem-save: true
   major-advancement: true

@@ -63,15 +63,16 @@ word in ordinary chat, resolves trusted player policy, queues one atomic API
 request at a time, and returns a public reply, silence, and up to five validated
 temporary actions.
 
-Each request includes the same player's ten most recent audited interactions
-and up to 25 nearby living entities within 32 blocks. This provides bounded
-continuity and lets GOD target an observed non-player entity without retaining
-an API-side conversation.
+Each request includes up to fifteen recent public messages and the same
+player's ten most recent interactions, all limited to the preceding thirty
+minutes, plus up to 25 nearby living entities within 32 blocks. This provides
+bounded continuity without retaining an API-side conversation.
 
-Curated material rewards are priced in `rewards.json`. Regular players spend
-relationship favor when a reward succeeds, while administrators bypass the
-economic cost. Trusted code calculates and validates prices; the model cannot
-invent item values.
+The mutable material shop, service prices, and earning limits live in
+`economy.json`. Regular players begin with zero favor and spend it separately
+from relationship; administrators bypass economic cost. GOD loads shop details
+through read-only tools only when relevant. Trusted code calculates and
+validates every transaction.
 
 Curated server events also enter the same atomic queue. The initial set covers
 PvP kills, Totem saves, major advancements, significant hostile-mob kills, and
@@ -88,3 +89,32 @@ Build it against the Paper libraries already installed on this server:
 The resulting `plugin\build\God.jar` is a generated artifact and is excluded
 from Git. Deploy it to `C:\MinecraftServer\plugins\God.jar` and fully restart
 the server. The Minecraft process must have `OPENAI_API_KEY` in its environment.
+
+## In-game administration
+
+Operators may use `/god on`, `/god listen`, `/god off`, `/god status`, and
+`/god reload`. Economy configuration is mutable both in `economy.json` and
+through `/god economy` commands:
+
+```text
+/god economy buy set <item> <item-quantity> <favor-quantity>
+/god economy buy remove <item>
+/god economy buy list
+/god economy sell set <item> <item-quantity> <favor-quantity>
+/god economy sell remove <item>
+/god economy sell list
+/god economy service set <service> <favor-price>
+/god economy earning set <event> <favor-reward>
+/god economy limit set <limit> <value>
+/god economy reload
+```
+
+Aliases are managed with `/god alias set <online-player> <alias>`, `/god alias
+remove <alias>`, and `/god alias list`. Favor can be inspected or adjusted with
+`/god favor get|add|take`.
+
+Players manage up to five personal locations with `/godlocation save`,
+`/godlocation list`, `/godlocation delete`, and `/godlocation go`. Teleports
+use the configured service prices. `/duel <player>` creates a 60-second
+challenge; a reciprocal command or the invited player's first attack accepts
+it. Attacking before acceptance remains a recorded offence.
